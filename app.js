@@ -18,10 +18,7 @@ const RUNES='ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜ�
 /* frame corners */
 document.querySelectorAll('.fx').forEach(el=>['tl','tr','bl','br'].forEach(p=>{const s=document.createElement('span');s.className='c '+p;s.setAttribute('aria-hidden','true');s.innerHTML='<svg><use href="#corner"/></svg>';el.appendChild(s)}));
 
-const intro=G('intro'),scene=G('scene'),bgv=G('bgv');
-[scene,bgv].forEach(v=>{v.playbackRate=.8;if(reduce){v.removeAttribute('autoplay');v.pause()}});
-/* title letters */
-const tt=G('introTitle');tt.innerHTML='Bixbox Studio'.split('').map((c,i)=>c===' '?' ':`<span aria-hidden="true" style="animation-delay:${(1.3+i*.07).toFixed(2)}s">${c}</span>`).join('');
+const intro=G('intro'),art2=G('art2');const art2Ready=(art2.decode?art2.decode():Promise.resolve()).catch(()=>{});
 
 /* ===== menu popup ===== */
 const mp=G('mpop'),mbtn=G('menubtn');let lastFocus=null;
@@ -37,13 +34,14 @@ mp.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(a.getAttr
 const heroGo=()=>{const h=document.querySelector('.hero');h.querySelectorAll('.w').forEach((w,i)=>w.style.transitionDelay=(.15+i*.12)+'s');h.classList.add('go')};
 lockScroll(true);
 let entered=false;
-const finish=then=>{intro.classList.add('done');lockScroll(false);scrollTo(0,0);setTimeout(heroGo,150);setTimeout(()=>{scene.pause();intro.remove();if(then)then()},650)};
-const enter=then=>{if(entered)return;entered=true;if(reduce){finish(then);return}intro.classList.add('go');setTimeout(()=>finish(then),1350)};
+const finish=then=>{intro.classList.add('done');lockScroll(false);scrollTo(0,0);setTimeout(heroGo,150);setTimeout(()=>{intro.remove();if(then)then()},720)};
+const enter=then=>{if(entered)return;entered=true;if(reduce){finish(then);return}
+ art2Ready.then(()=>{intro.classList.add('open');setTimeout(()=>intro.classList.add('dive'),1500);setTimeout(()=>finish(then),2750)})};
 G('enter').addEventListener('click',()=>enter(()=>setMenu(true)));
 G('introMenu').addEventListener('click',()=>{entered=true;finish(()=>setMenu(true))});
 G('skip').addEventListener('click',()=>{entered=true;finish()});
 intro.querySelectorAll('.inav button').forEach(b=>b.addEventListener('click',()=>{entered=true;finish(()=>document.querySelector(b.dataset.to).scrollIntoView())}));
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(!entered){entered=true;finish()}else if(mp.classList.contains('open'))setMenu(false);else if(lb.classList.contains('open'))closeLb();else if(reader.classList.contains('open'))closeReader()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!entered){entered=true;finish()}else if(mp.classList.contains('open'))setMenu(false);else if(lb.classList.contains('open'))closeLb();}});
 G('enter').focus({preventScroll:true});
 
 /* ===== hero + marquee ===== */
@@ -59,7 +57,7 @@ const KIND={sheet:'Character sheet',bundle:'Bundle',spell:'Spell cards',color:'D
 const inv=G('inv');
 inv.innerHTML=ITEMS.map((x,n)=>{const [rn,rc]=R[x.r];return `<div class="card" data-g="${x.g}" data-n="${n}" data-q="${esc((x.t+' '+x.d+' '+KIND[x.g]).toLowerCase())}">
 <div class="inr">
- <div class="face front" role="button" tabindex="0" aria-label="${esc(x.t)}: show details"><div class="slot"><img src="${IMG(x)}" alt="${esc(x.t)} listing photo" loading="lazy"></div><h3>${esc(x.t)}</h3><p class="meta">${KIND[x.g]} · <span style="color:${rc}">${rn}</span></p><div class="row">${P(x)}<span style="display:flex;gap:8px;align-items:center"><span class="tap">Flip</span><button class="zoom" data-z="${x.id}" aria-label="See ${esc(x.t)} big"><svg><use href="#mag"/></svg></button></span></div></div>
+ <div class="face front" role="button" tabindex="0" aria-label="${esc(x.t)}: show details"><div class="slot"><img src="${IMG(x)}" alt="${esc(x.t)} listing photo" loading="lazy"></div><h3>${esc(x.t)}</h3><p class="meta">${KIND[x.g]} · <span class="rar r-${x.r}">${rn}</span></p><div class="row">${P(x)}<span style="display:flex;gap:8px;align-items:center"><span class="tap">Flip</span><button class="zoom" data-z="${x.id}" aria-label="See ${esc(x.t)} big"><svg><use href="#mag"/></svg></button></span></div></div>
  <div class="face back" role="button" tabindex="-1" aria-label="${esc(x.t)} details: flip back"><span class="kind">${KIND[x.g]}</span><h3>${esc(x.t)}</h3><p class="d">${esc(x.d)}</p><ul>${x.b.map(v=>`<li>${esc(v)}</li>`).join('')}</ul><div class="bottom">${P(x)}<a class="pill gold sm" href="${L(x.id)}">View on Etsy</a></div></div>
 </div></div>`}).join('');
 const cards=[...inv.children];
@@ -97,51 +95,52 @@ const roll=()=>{if(busy)return;busy=true;const r=1+Math.floor(Math.random()*20);
  const t=setInterval(()=>{dn.textContent=1+Math.floor(Math.random()*20);if(++n>(reduce?0:16)){clearInterval(t);dn.textContent=r;busy=false;
   const it=r===20?BY['4581552760']:POOL[1+Math.floor(Math.random()*(POOL.length-1))];
   const note=r===20?'Natural 20 · Critical success':r>=10?'Success · you rolled '+r:r===1?'Natural 1 · the loot pities you':'You rolled '+r+' · still a find';
-  res.innerHTML=`<div class="slot"><img src="${IMG(it)}" alt="${esc(it.t)} listing photo"></div><div><p class="rn">${note}</p><h3>${esc(it.t)}</h3><p style="color:#b4a8b8;font-size:16px;margin:2px 0 8px">${KIND[it.g]}</p><p>${P(it)}</p><a class="pill gold sm" style="margin-top:12px" href="${L(it.id)}">Claim it on Etsy</a></div>`}},65)};
+  res.innerHTML=`<div class="slot"><img src="${IMG(it)}" alt="${esc(it.t)} listing photo"></div><div><p class="rn">${note}</p><h3>${esc(it.t)}</h3><p class="rkind" style="font-size:16px;margin:2px 0 8px">${KIND[it.g]}</p><p>${P(it)}</p><a class="pill gold sm" style="margin-top:12px" href="${L(it.id)}">Claim it on Etsy</a></div>`}},65)};
 G('die').onclick=roll;G('rollbtn').onclick=roll;
 
-/* ===== stats ===== */
-const AB=['STR','DEX','CON','INT','WIS','CHA'],DEF=[10,14,12,11,16,9];
-G('abil').innerHTML=AB.map((a,k)=>`<div id="b${k}"><label for="a${k}">${a}</label><input id="a${k}" inputmode="numeric" maxlength="2" placeholder="${DEF[k]}"><small id="m${k}"></small></div>`).join('');
-const mod=v=>{const m=Math.floor((v-10)/2);return(m>=0?'+':'')+m};
-const ins=AB.map((a,k)=>G('a'+k));
-ins.forEach((i,k)=>{const up=()=>{const v=parseInt(i.value||i.placeholder,10);G('m'+k).textContent=isNaN(v)?'':mod(v)};i.addEventListener('input',up);up()});
-const d6=()=>1+Math.floor(Math.random()*6),logEl=G('log');
-G('rollstats').onclick=()=>{const rs=AB.map(()=>{const r=[d6(),d6(),d6(),d6()].sort((a,b)=>b-a);return{r,sum:r[0]+r[1]+r[2]}});let n=0;
- const t=setInterval(()=>{ins.forEach(i=>i.value=3+Math.floor(Math.random()*16));if(++n>(reduce?0:12)){clearInterval(t);rs.forEach((x,k)=>{ins[k].value=x.sum;ins[k].dispatchEvent(new Event('input'));const b=G('b'+k);b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')});logEl.textContent=rs.map((x,k)=>AB[k]+' '+x.r.join('·')+' → '+x.sum).join('   ')}},55)};
-G('clear').onclick=()=>{ins.forEach(i=>{i.value='';i.dispatchEvent(new Event('input'))});logEl.textContent=''};
-
-/* ===== lore ===== */
-const CATS=['All',...new Set(ARTICLES.map(a=>a.cat))];let LC='All';
-const FEAT=ARTICLES.filter(a=>a.featured);let fi=0;
+/* ===== lore: guide book ===== */
+const ICON={sheet:'<svg viewBox="0 0 24 24" fill="none" stroke="#f3d79c" stroke-width="1.6" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 14h7M9 17h5"/></svg>',
+ color:'<svg viewBox="0 0 24 24" fill="none" stroke="#f3d79c" stroke-width="1.6" stroke-linecap="round"><path d="M14 4l6 6-8 8-6-6z"/><path d="M6 12l-2 6 6-2"/><path d="M4 20c1-1 2-1 2-1"/></svg>',
+ spell:'<svg viewBox="0 0 24 24" fill="none" stroke="#f3d79c" stroke-width="1.6" stroke-linecap="round"><path d="M12 2l2.2 5.6L20 9l-4.6 3.6L17 19l-5-3.2L7 19l1.6-6.4L4 9l5.8-1.4z"/></svg>'};
+const KEYS=['sheet','color','spell'],RN=['I','II','III'];
 const img=id=>BY[id]?IMG(BY[id]):'';
-const feat=G('lorefeat');
-const drawFeat=()=>{const a=FEAT[fi];feat.querySelectorAll(':scope>:not(.c)').forEach(n=>n.remove());
- feat.insertAdjacentHTML('afterbegin',`<div class="pic"><img src="${img(a.cover)}" alt=""></div><div class="txt"><p class="lbl">Featured · ${esc(a.cat)}</p><h3>${esc(a.title)}</h3><p style="color:#ddd2c1">${esc(a.excerpt)}</p><p style="color:var(--mute);font-size:15px">${a.read} min read</p><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><button class="pill gold sm" data-read="${a.slug}">Read the guide</button><div class="dots"><button class="xbtn arw" style="position:static" data-f="-1" aria-label="Previous featured guide">‹</button>${FEAT.map((_,i)=>`<button data-d="${i}" aria-pressed="${i===fi}" aria-label="Featured guide ${i+1}"></button>`).join('')}<button class="xbtn arw" style="position:static" data-f="1" aria-label="Next featured guide">›</button></div></div></div>`);
- if(!reduce)feat.querySelector('.pic img').animate([{opacity:0,transform:'rotate(-8deg) scale(.9)'},{opacity:1}],{duration:600,easing:'ease-out'})};
-feat.addEventListener('click',e=>{const f=e.target.closest('[data-f]'),d=e.target.closest('[data-d]');if(f){fi=(fi+ +f.dataset.f+FEAT.length)%FEAT.length;drawFeat()}if(d){fi=+d.dataset.d;drawFeat()}});
-drawFeat();let fTimer=reduce?0:setInterval(()=>{fi=(fi+1)%FEAT.length;drawFeat()},7000);feat.addEventListener('pointerenter',()=>clearInterval(fTimer));
-const lt=G('ltabs');lt.innerHTML=CATS.map((c,i)=>`<button data-c="${esc(c)}" aria-pressed="${i===0}">${esc(c)}</button>`).join('');
-const drawPosts=()=>{G('posts').innerHTML=ARTICLES.filter(a=>LC==='All'||a.cat===LC).map((a,i)=>`<button class="post fx reveal in" data-read="${a.slug}" style="animation:navin .6s ${i*.07}s both;opacity:0;transform:translateY(16px)"><div class="art"><img src="${img(a.cover)}" alt="" loading="lazy"></div><div class="body"><span class="lbl" style="font-size:11px">${esc(a.cat)}</span><h3>${esc(a.title)}</h3><p>${esc(a.excerpt)}</p><span class="meta">${a.read} min read · Read more</span></div></button>`).join('');
- G('posts').querySelectorAll('.fx').forEach(el=>['tl','tr','bl','br'].forEach(p=>{const s=document.createElement('span');s.className='c '+p;s.setAttribute('aria-hidden','true');s.innerHTML='<svg><use href="#corner"/></svg>';el.appendChild(s)}))};
-lt.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LC=b.dataset.c;lt.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawPosts()});
-drawPosts();
-const reader=G('reader'),rbox=G('rbox');let rFrom=null;
-const openReader=slug=>{const a=ARTICLES.find(x=>x.slug===slug);if(!a)return;rFrom=document.activeElement;
- rbox.querySelectorAll(':scope>:not(.c)').forEach(n=>n.remove());
- rbox.insertAdjacentHTML('afterbegin',`<button class="xbtn" id="rclose" aria-label="Close guide">×</button><p class="lbl">${esc(a.cat)}</p><h2 id="rtitle" style="margin-top:8px">${esc(a.title)}</h2><p class="by">By BX · Bixbox Studio · ${a.read} min read</p><p class="lead">${esc(a.lead)}</p><div class="body">${a.body}</div><p class="lbl" style="margin-top:26px">Loot from this guide</p><div class="loot">${a.loot.filter(id=>BY[id]).map(id=>{const x=BY[id];return `<a href="${L(id)}"><div class="slot"><img src="${IMG(x)}" alt="${esc(x.t)} listing photo" loading="lazy"></div>${esc(x.t)}<br>${P(x)}</a>`}).join('')}</div>`);
- rbox.scrollTop=0;reader.classList.add('open');lockScroll(true);G('rclose').onclick=closeReader;setTimeout(()=>G('rclose').focus(),50)};
-const closeReader=()=>{reader.classList.remove('open');lockScroll(false);if(rFrom)rFrom.focus({preventScroll:true})};
-reader.addEventListener('click',e=>{if(e.target===reader)closeReader()});
-document.addEventListener('click',e=>{const r=e.target.closest('[data-read]');if(r)openReader(r.dataset.read)});
+let gi=0,view='guide',turning=false;
+const bkt=G('bktabs'),pgL=G('pgL'),rbody=G('rbody'),rfoot=G('rfoot'),flip=G('flip'),book=G('book');
+bkt.innerHTML=ARTICLES.map((a,i)=>`<button role="tab" aria-selected="${i===0}" aria-label="${esc(a.cat)} guide" title="${esc(a.cat)}" data-i="${i}">${ICON[KEYS[i]]}</button>`).join('');
+const drawL=()=>{const a=ARTICLES[gi];pgL.innerHTML=`<div class="ribbon"><b>${RN[gi]}</b><span>${esc(a.cat)}</span></div><p class="rank">Chapter ${RN[gi]} · Guide</p><div class="cov"><img src="${img(a.cover)}" alt="${esc(BY[a.cover]?BY[a.cover].t:'')} listing photo"></div><h3>${esc(a.title)}</h3><p class="mins">${a.read} min read · by BX</p>`};
+const drawR=()=>{const a=ARTICLES[gi];
+ rbody.innerHTML=view==='guide'?`<p class="lead">${esc(a.lead)}</p>${a.body}`:`<p class="lead">Items from this chapter, ready to download on Etsy.</p><div class="loot">${a.loot.filter(id=>BY[id]).map(id=>{const x=BY[id];return `<a href="${L(id)}"><img src="${IMG(x)}" alt="${esc(x.t)} listing photo" loading="lazy"><span><b>${esc(x.t)}</b>${P(x)}</span></a>`}).join('')}</div>`;
+ rbody.scrollTop=0;const f=BY[a.loot[0]];rfoot.innerHTML=f?`<img src="${IMG(f)}" alt=""><span class="price">$${f.s}<s>$${f.o}</s></span><a class="pill gold sm" href="${L(f.id)}">Get it on Etsy</a>`:''};
+drawL();drawR();
+const wide=()=>innerWidth>820&&!reduce;
+const turn=fn=>{if(turning)return;
+ if(!wide()){fn();drawL();drawR();[pgL,rbody,rfoot].forEach(el=>el.animate&&el.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'}));return}
+ turning=true;const D=1150,E='cubic-bezier(.35,.05,.25,1)';
+ [rbody,rfoot].forEach(el=>el.animate([{opacity:1},{opacity:0}],{duration:140,fill:'forwards'}));
+ flip.style.visibility='visible';
+ const faces=[...flip.children];faces.forEach(f=>f.animate([{opacity:0},{opacity:1}],{duration:140,fill:'forwards'}));
+ setTimeout(()=>{fn();drawR();[rbody,rfoot].forEach(el=>el.animate([{opacity:0},{opacity:1}],{duration:500,delay:180,fill:'forwards'}))},150);
+ const an=flip.animate([
+  {transform:'rotateY(0deg) skewY(0deg)','--sh':0},
+  {transform:'rotateY(-35deg) skewY(-2.5deg) scaleX(.97)','--sh':.4,offset:.25},
+  {transform:'rotateY(-90deg) skewY(0deg) scaleX(.94)','--sh':1,offset:.5},
+  {transform:'rotateY(-145deg) skewY(2deg) scaleX(.97)','--sh':.5,offset:.75},
+  {transform:'rotateY(-180deg) skewY(0deg)','--sh':0}],{duration:D,delay:120,easing:E,fill:'forwards'});
+ G('bshade').animate([{opacity:0},{opacity:.7,offset:.5},{opacity:0}],{duration:D,delay:120,easing:'ease-in-out'});
+ setTimeout(()=>pgL.animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}),120+D*.55);
+ an.onfinish=()=>{drawL();pgL.animate([{opacity:0},{opacity:1}],{duration:380,fill:'forwards'});
+  faces.forEach(f=>f.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'}));setTimeout(()=>{flip.getAnimations({subtree:true}).forEach(x=>x.cancel());flip.style.visibility='hidden';turning=false},270)}};
+bkt.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||+b.dataset.i===gi)return;const n=+b.dataset.i;turn(()=>{gi=n;view='guide';bkt.querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));book.querySelectorAll('.rtabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v==='guide'))})});
+book.querySelector('.rtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.v===view)return;view=b.dataset.v;book.querySelectorAll('.rtabs button').forEach(x=>x.setAttribute('aria-selected',x===b));drawR();rbody.animate&&rbody.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:300})});
 
 /* ===== contact ===== */
 const note=G('cnote');
-G('cform').addEventListener('submit',async e=>{e.preventDefault();const n=G('cName').value.trim(),m=G('cEmail').value.trim(),t=G('cMsg').value.trim();
+G('cform').addEventListener('submit',e=>{e.preventDefault();const n=G('cName').value.trim(),m=G('cEmail').value.trim(),t=G('cMsg').value.trim();
  if(!t){note.textContent='Write a message first.';G('cMsg').focus();return}
- const txt=`Hi BX,\n\n${t}\n\n${n||''}${m?' · '+m:''}`;
- try{await navigator.clipboard.writeText(txt);note.textContent='Copied. Paste it into Etsy messages and send.'}catch(_){note.textContent='Select your message and copy it into Etsy messages.'}});
-G('copyMail').addEventListener('click',async e=>{try{await navigator.clipboard.writeText('hello@bixboxstudio.com');e.target.textContent='Copied'}catch(_){e.target.textContent='Select the address'}setTimeout(()=>e.target.textContent='Copy',1800)});
+ const body=`${t}\n\n${n||''}${m?' · '+m:''}`;
+ location.href='mailto:bixboxstudioshop@gmail.com?subject='+encodeURIComponent('Hello from '+(n||'an adventurer'))+'&body='+encodeURIComponent(body);
+ note.textContent='Opening your email app…'});
+G('copyMail').addEventListener('click',async e=>{try{await navigator.clipboard.writeText('bixboxstudioshop@gmail.com');e.target.textContent='Copied'}catch(_){e.target.textContent='Select the address'}setTimeout(()=>e.target.textContent='Copy',1800)});
 
 /* ===== reveals, counters, scroll ===== */
 const rv=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');rv.unobserve(e.target)}}),{threshold:.08});
@@ -149,8 +148,13 @@ document.querySelectorAll('.reveal').forEach(el=>rv.observe(el));
 const nio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const b=e.target,raw=b.dataset.count,end=parseFloat(raw),dec=raw.includes('.')?1:0,suf=b.dataset.suffix||'',st=end>1000?end-60:0;let s=null;
  const step=ts=>{if(!s)s=ts;const p=Math.min((ts-s)/1400,1),v=st+(end-st)*(1-Math.pow(1-p,3));b.textContent=v.toFixed(dec)+suf;if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step);nio.unobserve(b)}),{threshold:.5});
 if(!reduce)document.querySelectorAll('[data-count]').forEach(b=>nio.observe(b));
-const veil=G('veil');let tk=false;
-const onScroll=()=>{if(tk)return;tk=true;requestAnimationFrame(()=>{tk=false;const p=Math.min(scrollY/(innerHeight*.9),1);veil.style.setProperty('--v',(.15+p*.5).toFixed(2))})};
-addEventListener('scroll',onScroll,{passive:true});onScroll();
-document.addEventListener('visibilitychange',()=>{if(reduce)return;document.hidden?bgv.pause():bgv.play().catch(()=>{})});
+const layers={},order=[];document.querySelectorAll('.bgl').forEach(l=>{layers[l.dataset.k]=l;order.push(l.dataset.k)});let curBg='hero';
+const load=k=>{const l=layers[k];if(l&&l.dataset.src){l.style.backgroundImage=`url(${l.dataset.src})`;delete l.dataset.src}};
+load('hero');load('relic');
+const setBg=k=>{if(k===curBg||!layers[k])return;load(k);const n=order[order.indexOf(k)+1];if(n)load(n);layers[curBg].classList.remove('on');layers[k].classList.add('on');curBg=k};
+const bio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)setBg(e.target.dataset.bg)}),{rootMargin:'-45% 0px -45% 0px'});
+document.querySelectorAll('[data-bg]').forEach(el=>bio.observe(el));
+const tb=G('themebtn'),root=document.documentElement;
+const label=()=>tb.setAttribute('aria-label',root.dataset.theme==='light'?'Switch to dark theme':'Switch to light theme');label();
+tb.addEventListener('click',()=>{root.classList.add('tt');root.dataset.theme=root.dataset.theme==='light'?'dark':'light';try{localStorage.setItem('bx-theme',root.dataset.theme)}catch(_){}label();setTimeout(()=>root.classList.remove('tt'),600)});
 })();
